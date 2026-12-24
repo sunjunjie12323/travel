@@ -1,5 +1,5 @@
 // Only public files belonging to the journal may be cached. Never store API or invitation URLs.
-const version = 'sulvji-study-v30'
+const version = 'sulvji-study-v31'
 const root = new URL(self.registration.scope)
 const page = new URL('index.html', root).href
 const files = [
@@ -8,6 +8,21 @@ const files = [
   'idb.js',
   'cutout.js',
   'journal/main.js',
+  'journal/calendar.js',
+  'journal/review.js',
+  'journal/weekend.css',
+  'journal/outings.js',
+  'journal/weekend.js',
+  ...[
+    'qingyan',
+    'siwawa',
+    'changwangmian',
+    'drink',
+    'miaozhai_day',
+    'miaozhai_night',
+    'suantangyu',
+    'fengyuqiao',
+  ].map((n) => 'journal/notes/' + n + '.webp'),
   'journal/online.js',
   'journal/storybook.js',
   'journal/story-model.json',
@@ -131,7 +146,8 @@ self.addEventListener('fetch', (e) => {
   const home = (path === '' || path === 'index.html') && req.mode === 'navigate'
   if (
     !home &&
-    (url.search || !(/^(journal|assets|fonts|map|demo|vendor)\//.test(path) || files.includes(path)))
+    (url.search ||
+      !(/^(journal|assets|fonts|map|demo|vendor)\//.test(path) || files.includes(path)))
   )
     return
   const key = home ? page : req.url

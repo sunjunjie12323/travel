@@ -1,3 +1,4 @@
+import { dateAt, dateLabel, stampDays } from './calendar.js'
 import { db, save, request, memories, photos, source, today, uid, cleanDate } from './state.js'
 import {
   $,
@@ -29,7 +30,8 @@ const areas = { 黔南: '都匀', 黔东南: '凯里', 黔西南: '兴义' }
 const isPoint = (p) =>
   Number.isFinite(p?.lat) && Number.isFinite(p?.lng) && Math.abs(p.lat) < 85 && Math.abs(p.lng) <= 180
 const distance = (a, b) => L.latLng(a).distanceTo(b)
-const km = (m) => (m < 1000 ? Math.round(m) + ' 米' : (m / 1000).toFixed(m < 100000 ? 1 : 0) + ' 公里')
+const km = (m) =>
+  m < 1000 ? Math.round(m) + ' 米' : (m / 1000).toFixed(m < 100000 ? 1 : 0) + ' 公里'
 const pretty = (p, base) =>
   !isPoint(p) || !base
     ? ''
@@ -924,6 +926,13 @@ function routeMap(target = '', tripId = '', focusDay, photoId = '') {
         if (id === 'near' && origin)
           m.fitBounds(L.latLng(origin).toBounds(radius * 2), { animate: false })
         panel()
+        if (id === 'places') {
+          // On narrow screens the tab can sit a whole screen below the map.
+          // Reveal it on the explicit return to places, never on a pin tap.
+          const scroll = stage.closest('.scroll')
+          const hidden = scroll.getBoundingClientRect().top - stage.getBoundingClientRect().top
+          if (hidden > 0) scroll.scrollTop -= Math.ceil(hidden) + 8
+        }
       },
       transit() {
         centerStation = selected
@@ -1185,27 +1194,27 @@ function routeMap(target = '', tripId = '', focusDay, photoId = '') {
             Array.from({ length: count }, (_, i) => ({
               stops: a.slice(Math.ceil((i * a.length) / count), Math.ceil(((i + 1) * a.length) / count)),
             }))
-          const span = $('[name=span]')
+          const span = $('[name=span]'),
+            departure = $('[name=date]')
           span.onchange = () =>
             ($('#planDays').innerHTML = divide(+span.value)
               .map(
-                ({ stops }, i) => `<p>第 ${i + 1} 天 · ${esc(stops.map((s) => s.name).join(' → '))}</p>`,
+                ({ stops }, i) =>
+                  `<p>第 ${i + 1} 天 · ${dateLabel(dateAt(departure.value, i))}　${esc(stops.map((s) => s.name).join(' → '))}</p>`,
               )
               .join(''))
+          departure.onchange = span.onchange
           span.onchange()
           actions.storeTrip = (id, el, v) => {
-            const end = new Date(v.date + 'T12:00:00')
-            end.setDate(end.getDate() + Number(v.span) - 1)
-            const t = {
+            const t = stampDays({
               id: uid(),
               title: v.title,
               city: v.city,
               startDate: v.date,
-              endDate: today(end),
               createdAt: Date.now(),
               days: divide(+v.span),
               pois: a.filter(isPoint),
-            }
+            })
             db.itineraries.unshift(t)
             db.settings.routeDraft = []
             save()
