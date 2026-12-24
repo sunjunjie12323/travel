@@ -1,4 +1,6 @@
 import { db, save, sync, request, uid, today, photos, place, source } from './state.js'
+import { dateAt, dateLabel, weekend, gapDays, stampDays, resizeTrip } from './calendar.js'
+import { checks } from './review.js'
 import { savedAdvice } from './advisor.js'
 import {
   $,
@@ -31,7 +33,9 @@ import { grid } from './library.js'
 const trip = (id) => db.itineraries.find((t) => t.id === id)
 const name = (t) => t.title || t.city || '我的行程'
 const summary = (t) =>
-  [t.city, [t.startDate, t.endDate].filter(Boolean).join(' — ')].filter(Boolean).join(' · ')
+  [t.city, [...new Set([t.startDate, t.endDate].filter(Boolean))].join(' — ')]
+    .filter(Boolean)
+    .join(' · ')
 const buttons = (content) => `<div class="buttons">${content}</div>`
 const dates = (t) =>
   `<div class="fields">${field('startDate', '出发日期', t.startDate, 'date') + field('endDate', '返回日期', t.endDate, 'date')}</div>`
@@ -42,7 +46,11 @@ function tripList() {
   show(
     '行程中心',
     `<div class="travel-art trip-art"><span>ITINERARY</span><h3>${db.itineraries.length ? '我的 ' + db.itineraries.length + ' 段行程' : '下一站，想去哪里？'}</h3><p>路线、行李和花费，按天整理。</p></div>` +
-      buttons(btn('explore', '和 AI 规划行程', 'sparkles', 'primary') + btn('editTrip', '手动新建', 'plus')) +
+      buttons(
+        btn('explore', '和 AI 规划行程', 'sparkles', 'primary') +
+          btn('editTrip', '手动新建', 'plus'),
+      ) +
+      row('weekend', '周末出走', 'compass', '算返程、试预算，先翻一本旅行样书') +
       (db.itineraries.length
         ? db.itineraries
             .map((t) => {
@@ -77,13 +85,13 @@ function normalize(t) {
   return t
 }
 function create(fields) {
-  const t = normalize({ ...fields, id: uid(), createdAt: Date.now() })
+  const t = stampDays(normalize({ ...fields, id: uid(), createdAt: Date.now() }))
   db.itineraries.unshift(t)
   save()
   view(() => detail(t.id), true)
 }
 function editTrip(id, place = '') {
-  const t = trip(id) || { city: place }
+  const t = trip(id) || { city: place, startDate: today(), endDate: today() }
   show(
     id ? '编辑行程' : '新建行程',
     form(
@@ -97,6 +105,18 @@ function editTrip(id, place = '') {
       id,
     ),
   )
+  const start = $('[name=startDate]'),
+    end = $('[name=endDate]')
+  let was = start.value
+  start.onchange = () => {
+    const span = gapDays(end.value, was)
+    if (start.value)
+      end.value = dateAt(
+        start.value,
+        Number.isFinite(span) ? Math.max(0, span) : (t.days?.length || 1) - 1,
+      )
+    was = start.value
+  }
 }
 function detail(id) {
   const t = normalize(trip(id))
@@ -105,7 +125,10 @@ function detail(id) {
   const index = t.startDate ? Math.floor((Date.parse(today()) - Date.parse(t.startDate)) / 86400000) : -1
   const route = t.days
     .map(
-      (d, i) => `<h3>${i === index ? '今天 · ' : ''}第 ${i + 1} 天　${esc(d.theme)}</h3>${d.stops
+      (
+        d,
+        i,
+      ) => `<h3>${i === index ? '今天 · ' : ''}第 ${i + 1} 天　${dateLabel(dateAt(t.startDate, i))}　${esc(d.theme)}</h3>${d.stops
         .map(
           (s, j) => `<div class="line">
     ${tool('doneStop', s.done ? '取消打卡' : '到访打卡', s.done ? 'check' : 'map-pin', i + '-' + j)}
@@ -121,7 +144,9 @@ function detail(id) {
     name(t),
     `<div class="lead"><h3>${esc(summary(t))}</h3><p>${esc([t.companions, t.notes].filter(Boolean).join('\n'))}</p>
     <p>已到访 ${stops.filter((s) => s.done).length} / ${stops.length} 站　·　支出 ¥${spend.toFixed(2)} ${+t.budget ? ' / ' + Number(t.budget) : ''}</p></div>` +
+      checks(t, db.settings.wallet?.[id] || []) +
       row('chatTrip', '让 AI 调整行程', 'sparkles', '告诉我哪里想改，保留已打卡的地点', id) +
+      row('summary', '把这一程装进书里', 'book-open', '匹配沿途照片、回顾开销，生成旅行绘本', id) +
       savedAdvice(t) +
       row('quoteTrip','帮我选交通和住宿','ticket','结合每天的安排，比较价格、时间和住宿口碑',id) +
       buttons(
@@ -142,11 +167,11 @@ function detail(id) {
           )
         : '') +
       route +
-      buttons(btn('day', '增加一天', 'plus', '', id) + btn('nearby', '看看附近', 'compass', '', id)) +
       buttons(
-        btn('summary', '总结', 'book-open', '', id) +
-          btn('weather', '天气', 'sun', '', id) +
-          btn('shareText', '行程文本', 'ticket', '', id),
+        btn('day', '增加一天', 'plus', '', id) + btn('nearby', '看看附近', 'compass', '', id),
+      ) +
+      buttons(
+        btn('weather', '天气', 'sun', '', id) + btn('shareText', '行程文本', 'ticket', '', id),
       ) +
       reservations(t) +
       row('copyLink', '生成行程链接', 'send-to-back', '只包含路线、日期和备注', id) +
@@ -174,12 +199,9 @@ function detail(id) {
     })
   actions.day = () =>
     change(() => {
+      if (t.days.length >= 366) return toast('单次行程请设在一年内')
       t.days.push({ stops: [] })
-      if (t.startDate) {
-        const end = new Date(t.startDate + 'T12:00:00')
-        end.setDate(end.getDate() + t.days.length - 1)
-        t.endDate = today(end)
-      }
+      stampDays(t)
     })
   actions.stop = (key) => {
     const [items, j] = get(key),
@@ -193,8 +215,16 @@ function detail(id) {
             field('time', '时间', s.time, 'time') +
             field('address', '地址', s.address) +
             field('note', '备注', s.note, 'area'),
-        ) + (j == null ? '' : buttons(btn('dropStop', '删除这一站', 'trash-2', 'danger'))),
+        ) +
+          (j == null
+            ? ''
+            : buttons(
+                btn('captureStop', '在这里拍照', 'camera') +
+                  btn('dropStop', '删除这一站', 'trash-2', 'danger'),
+              )),
       )
+      actions.captureStop = () =>
+        run('cameraAt', { city: t.city, place: s.name, province: t.province || '' })
       actions.saveStop = (id, el, v) => {
         if (j == null) items.push(v)
         else {
@@ -316,11 +346,11 @@ function plan(data, v = {}) {
   view(() => {
     show(
       p.title || data.city + '路线',
-      `<div class="lead"><p>${data.demo ? '本地示例 · 信息仅供演示\n' : (data.planner === 'model' ? 'AI 编排' : '规则编排') + ' · 价格仅供参考，出发前请核对\n'}${esc(p.summary || '')}</p></div>` +
+      `<div class="lead"><p>${data.demo ? '示例行程 · ' + esc(v.startDate) + ' 出发，费用和班次仅作演示\n' : (data.planner === 'model' ? 'AI 编排' : '规则编排') + ' · 价格仅供参考，出发前请核对\n'}${esc(p.summary || '')}</p></div>` +
         days
           .map(
             (d, i) =>
-              `<h3>第 ${i + 1} 天 · ${esc(d.theme)}</h3>` +
+              `<h3>第 ${i + 1} 天 · ${dateLabel(dateAt(v.startDate, i))} ${esc(d.theme)}</h3>` +
               d.stops
                 .map((s) =>
                   row(
@@ -666,50 +696,20 @@ Object.assign(actions, {
   editTrip: (id) => view(() => editTrip(id)),
   saveTrip(id, el, v) {
     checkDates(v)
+    if (!v.startDate && v.endDate) return toast('请补上出发日期，或者一起清空两个日期。')
     v.budget = Number(v.budget)
-    const len =
-      v.startDate && v.endDate
-        ? Math.floor((Date.parse(v.endDate) - Date.parse(v.startDate)) / 86400000) + 1
-        : 1
-    if (len > 366) return toast('单次行程请设在一年内')
+    const len = v.startDate && v.endDate ? gapDays(v.endDate, v.startDate) + 1 : 1
+    if (!Number.isInteger(len) || len < 1 || len > 366) return toast('单次行程请设在一年内')
     if (id) {
       const t = normalize(trip(id))
-      while (t.days.length < len) t.days.push({ stops: [] })
-      Object.assign(trip(id), v)
+      const days = resizeTrip(t.days, v.startDate && v.endDate ? len : t.days.length)
+      const next = stampDays({ ...t, ...v, days: days.map((d) => ({ ...d })) })
+      Object.assign(t, next)
+      t.updatedAt = Date.now()
       save()
       back()
     } else create({ ...v, days: Array.from({ length: len }, () => ({ stops: [] })) })
   },
-  summary: (id) =>
-    view(() => {
-      const t = normalize(trip(id)),
-        stops = t.days.flatMap((d) => d.stops)
-      const total = t.expenses.reduce((sum, e) => sum + homeAmount(e), 0)
-      const pending = t.expenses
-        .filter((e) => e.paid === false)
-        .reduce((sum, e) => sum + homeAmount(e), 0)
-      const text = [
-        name(t),
-        summary(t),
-        ...t.days.map((d, i) => '第 ' + (i + 1) + ' 天　' + d.stops.map((s) => s.name).join(' → ')),
-      ].join('\n')
-      show(
-        '旅程总结',
-        '<p>' +
-          esc(text) +
-          '</p><h3>已到访 ' +
-          stops.filter((s) => s.done).length +
-          ' / ' +
-          stops.length +
-          ' 站</h3><p>合计 ¥' +
-          total.toFixed(2) +
-          '　其中待付 ¥' +
-          pending.toFixed(2) +
-          '</p>' +
-          buttons(btn('pinTrip', '写进绘本', 'book-open') + btn('album', '回看照片', 'image')),
-      )
-      actions.pinTrip = () => run('noteFrom', text)
-    }),
   shareText: (id) =>
     view(() => {
       const t = trip(id)
@@ -796,7 +796,7 @@ Object.assign(actions, {
   },
   async demoPlan(i, el) {
     const data = await request('demo/explore.json')
-    if (el.isConnected) plan({ ...data, demo: true })
+    if (el.isConnected) plan({ ...data, demo: true }, { startDate: weekend() })
   },
   nearby(id) {
     const t = trip(id)

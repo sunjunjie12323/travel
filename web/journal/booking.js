@@ -1,3 +1,4 @@
+import { today } from './calendar.js'
 import { request } from './state.js'
 import { $, actions, btn, esc, field, icon, view, show, back, toast, form } from './ui.js'
 
@@ -42,7 +43,7 @@ export function fromPlan(p, from) {
   return {
     origin: p?.origin || from || '',
     city: p?.city || '',
-    date: p?.startDate || '',
+    date: p?.startDate >= today() ? p.startDate : '',
     maxPrice: p?.maxPrice || 0,
     nights: Math.max(1, (p?.days?.length || 2) - 1),
   }
@@ -313,7 +314,7 @@ export function editOffers(state, q) {
           )
           .join('')}</div>` +
           `<div class="fields">${field('origin', '出发城市', q.origin, 'text', 'maxlength="30" placeholder="查酒店可不填"')}${field('city', '目的城市', q.city, 'text', 'required maxlength="30"')}</div>` +
-          `<div class="fields">${field('date', '出发 / 入住日期', q.date, 'date', 'required')}${field('nights', '住宿晚数', q.nights || 1, 'number', 'min="1" max="30"')}</div>` +
+          `<div class="fields">${field('date', '出发 / 入住日期', q.date >= today() ? q.date : '', 'date', 'required min="' + today() + '"')}${field('nights', '住宿晚数', q.nights || 1, 'number', 'min="1" max="30"')}</div>` +
           `<div class="fields">${field('ticketMax', '票价上限（元）', q.ticketMax || '', 'number', 'min="1" max="100000"')}${choose('period', '出发时段', ['凌晨', '早上', '上午', '中午', '下午', '晚上'], '全天')}</div>
       <div class="fields">${choose('seat', '列车席别', ['二等座', '一等座', '商务座', '硬卧', '软卧'])}${choose('cabin', '飞机舱位', ['经济舱', '商务舱', '头等舱'])}</div>
       <label><input type="checkbox" name="fast" ${q.fast ? 'checked' : ''}>列车仅看高铁和动车</label>

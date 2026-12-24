@@ -1,8 +1,18 @@
 # 素旅记 · 旅行书屋
 
-[打开旅行书屋](https://sunjunjie12323.github.io/travel/) · [旅行地图](https://sunjunjie12323.github.io/travel/#map) · [AI 导游](https://sunjunjie12323.github.io/travel/#guide) · [创作绘本](https://sunjunjie12323.github.io/travel/#story)
+[周末出走](https://sunjunjie12323.github.io/travel/#weekend) · [打开旅行书屋](https://sunjunjie12323.github.io/travel/) · [旅行地图](https://sunjunjie12323.github.io/travel/#map) · [AI 导游](https://sunjunjie12323.github.io/travel/#guide) · [创作绘本](https://sunjunjie12323.github.io/travel/#story)
 
-拍下旅途，把沿途的照片、声音、手写和故事整理成一本能翻阅的旅行绘本。
+先算好周六几点能回来、要花多少钱，再把这一天的照片、声音、手写和故事整理成一本能翻阅的旅行绘本。
+
+**2026 年 12 月 24 日更新**　[看这次改版和 11 篇论坛作品的对照](docs/WEEKEND-REVIEW.md)
+
+[试一次青岩古镇一日游](https://sunjunjie12323.github.io/travel/#weekend)。把每人预算改成 65 元，点建议去掉末站，看看为什么能省 18 元、提前一小时回来。再点「翻看这趟的样书」读完 8 页，改写书名或下载 PDF。试读无需登录和上传照片。时间、费用都是可调整的示例，出发前请核实。
+
+![在书屋里试算一天的路线](docs/images/weekend.jpg)
+
+## 用自己的照片做书
+
+- 从「行程中心」打开一段行程，点「把这一程装进书里」。核对同日同站和同日同城的照片，补选、写下寄语，在本机成书或交给 AI 编排。
 
 - 在相机柜点相机拍照，点相机包打开相册。在地图标记位置，回到书桌整理贴纸和手记。
 - 从相册挑选 1 至 24 张照片，由 AI 统筹全书文字与排版。可以对照改写前后的草稿、切换画风、导出 PDF。

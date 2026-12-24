@@ -97,6 +97,17 @@ async function check(browser, width, height) {
     await selected('天河潭')
     assert.deepEqual(await snapshot(), initial, 'star or route number moved map')
     await action('mapMode', 'places')
+    if (width === 320) {
+      const visible = await p.locator('dialog .scroll').boundingBox()
+      assert((await screenY()) >= visible.y, 'return to places hid the top of the map')
+      // Also test a real partial view with the target still within reach.
+      await p.locator('dialog .scroll').evaluate((el) => {
+        el.scrollTop += 80
+      })
+      await ready(p)
+      const pin = await label('青岩古镇').boundingBox()
+      assert(pin.y > visible.y && pin.y + pin.height < visible.y + visible.height)
+    }
     const beforeTap = await screenY()
     await click(label('青岩古镇'))
     await selected('青岩古镇')

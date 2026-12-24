@@ -20,6 +20,7 @@ import './personal.js'
 import './map.js'
 import './routes.js'
 import './community.js'
+import './weekend.js'
 
 let studio,
   station = 'desk',
@@ -36,8 +37,8 @@ const rooms = {
 }
 const steps = [
   [
-    '拍下旅途',
-    '记录一张照片，或用三秒 Live 连声音一起留下。',
+    '把周末装进一本书',
+    '算好回程和预算，用沿途的照片做一本旅行绘本。',
     'camera',
     '拍下回忆',
     'camera',
@@ -75,6 +76,11 @@ const steps = [
 let onboarding = 0
 function progress() {
   const [headline, copy, , a, target, b, targetB] = steps[onboarding]
+  if (!onboarding) {
+    $('#introduction').innerHTML =
+      `<div class="first-journey"><span class="eyebrow">WEEKEND　/　周末手记</span><h1>${headline}</h1><p>${copy}</p><div class="hero-actions">${btn('weekend', '试走一趟', 'compass', 'cream') + btn('makeStory', '用我的照片', 'image', 'glass')}</div><div class="try">${btn('nextIntro', '逛逛书屋') + btn('skipIntro', '跳过')}</div></div>`
+    return
+  }
   $('#introduction').innerHTML =
     `<div><span class="eyebrow">WELCOME　 /　0${onboarding + 1}　—　04</span><h1>${headline}</h1><p>${copy}</p><div class="hero-actions">${btn('nextIntro', onboarding === 3 ? '进入书屋' : '下一步', 'arrow', 'cream') + btn('skipIntro', '跳过', '', 'glass')}</div><div class="try">${btn(target, a) + btn(targetB, b)}</div></div>`
 }
@@ -363,12 +369,24 @@ function openSection() {
     history.replaceState(history.state, '', location.pathname + location.search)
     return
   }
-  if (['map', 'footprints', 'community', 'album', 'trips', 'guide', 'story'].includes(name)) {
+  if (
+    ['map', 'footprints', 'community', 'album', 'trips', 'guide', 'story', 'weekend'].includes(name)
+  ) {
     close()
     run(name === 'story' ? 'makeStory' : name)
     history.replaceState(history.state, '', location.pathname + location.search)
   }
 }
+// Refresh the day-based desk when a tab spans midnight without resetting an open editor.
+let lastDay = today()
+function checkCalendar() {
+  if (document.hidden || today() === lastDay) return
+  lastDay = today()
+  if (station === 'desk') refresh()
+}
+addEventListener('focus', checkCalendar)
+document.addEventListener('visibilitychange', checkCalendar)
+setInterval(checkCalendar, 60000)
 addEventListener('hashchange', openSection)
 if (location.hash) openSection()
 run('sharedLink')

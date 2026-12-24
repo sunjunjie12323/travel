@@ -1,3 +1,4 @@
+import { dateAt, stampDays } from './calendar.js'
 import { readMemory, remember, defaultsFor } from './guide-memory.js'
 import { wantsOffers, fromPlan, lookup, offersHTML, bindOffers, editOffers } from './booking.js'
 import {
@@ -38,12 +39,6 @@ import {
 const comparePrefix = '帮我比较以下报价'
 const tripById = (id) => db.itineraries.find((t) => t.id === id)
 const clone = (v) => structuredClone(v)
-const dateAt = (date, offset) => {
-  if (!date) return ''
-  const start = new Date(date + 'T12:00:00')
-  start.setDate(start.getDate() + offset)
-  return today(start)
-}
 const emptyDay = () => ({ theme: '', stops: [] })
 const route = (t) => ({
   title: t.title || '',
@@ -159,6 +154,7 @@ function openChat(state) {
       ]
         .map(([q, sym]) => btn('chatExample', esc(q) + icon('arrow', 16), sym, '', q))
         .join('')}</div>
+      ${btn('weekend', '试算周末预算和返程' + icon('chevron-right', 15), 'clock', 'memory-link')}
       ${btn('guideMemory', '导游记忆' + icon('chevron-right', 15), 'sparkles', 'memory-link')}
       </div>`
     const log = state.messages.map(bubble).join('')
@@ -645,10 +641,7 @@ function saveDraft() {
     return toast('原行程有变化，请从行程详情重新打开导游。')
   const plan = clone(draft)
   plan.title = title(plan)
-  plan.endDate = dateAt(plan.startDate, plan.days.length - 1)
-  plan.days.forEach((d, i) => {
-    d.date = dateAt(plan.startDate, i)
-  })
+  stampDays(plan)
   plan.updatedAt = Date.now()
   const saved = target
     ? { ...target, ...plan }
@@ -789,6 +782,18 @@ Object.assign(actions, {
   inspirePlan: (id) => {
     const [city, place] = JSON.parse(id)
     start({ prompt: '想去' + city + '，把' + place + '排进行程' })
+  },
+  chatOuting: (t) => {
+    const open = () =>
+      start({ plan: route(t), prompt: t.notes + ' 请按我的时间和预算调整这份计划，保留主景点。' })
+    if (hasGuideDraft())
+      return confirmAction(
+        '切换到周末路线？',
+        '未保存的导游对话将被替换，请先保存想保留的路线。',
+        '切换路线',
+        open,
+      )
+    open()
   },
   chatTrip: (id) => {
     const trip = tripById(id)

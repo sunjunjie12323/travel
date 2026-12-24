@@ -1,10 +1,10 @@
+import { today } from './calendar.js'
 import { send } from './online.js'
 
 // Retain the photo database and v2 metadata keys used by existing libraries.
 const key = 'guikesong_web_v2'
 const mediaKeys = ['photo', 'video', 'frame', 'frames']
-export const today = (now = new Date()) =>
-  new Date(now - now.getTimezoneOffset() * 60000).toISOString().slice(0, 10)
+export { today }
 export const uid = () => 's' + Date.now() + '_' + crypto.getRandomValues(new Uint32Array(1))[0]
 export const provinces =
   '北京 天津 河北 山西 内蒙古 辽宁 吉林 黑龙江 上海 江苏 浙江 安徽 福建 江西 山东 河南 湖北 湖南 广东 广西 海南 重庆 四川 贵州 云南 西藏 陕西 甘肃 青海 宁夏 新疆 台湾 香港 澳门'.split(

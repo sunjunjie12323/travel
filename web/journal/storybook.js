@@ -68,11 +68,98 @@ function sentence(value, limit) {
   )
 }
 
-function start(initial = [], onlyTrip = false) {
+// A browser-only path from selected photos and real notes to an editable spread.
+// It never opens a model connection and never invents an event for a photo.
+async function paperDraft(items, options = {}) {
+  if (!items.length || items.length > limit || !items.every(permitted))
+    return toast('请先选择 1 至 24 张非私密照片')
+  const style = options.style || 'wash'
+  const sample = !!options.sample
+  const first = items[0]
+  const local = [...new Set(items.map((s) => s.city || s.place || s.province).filter(Boolean))]
+  const dates = [...new Set(items.map(cleanDate).filter(Boolean))].sort()
+  const period = [...new Set([dates[0], dates.at(-1)].filter(Boolean))].join(' — ')
+  const book = {
+    id: 'story_' + uid(),
+    style,
+    created: Date.now(),
+    pages: [],
+    frames: [],
+    title: (options.title || (local.length ? local[0] + '手记' : first.title || '沿途拾光')).slice(
+      0,
+      18,
+    ),
+    preface: (
+      options.preface ||
+      [period, local.join(' · ')].filter(Boolean).join('\n') ||
+      '把相册里舍不得删的几张，放在了一起。'
+    ).slice(0, 80),
+    sample,
+  }
+  const render = async () => {
+    show(
+      '本机成书',
+      `<div class="story-progress"><h3 id="ink-progress" role="status">正在准备画纸…</h3><progress max="${items.length}" value="0"></progress><p>在这台设备上绘制，不上传照片。${sample ? '这是样书，保存后才会加入书架。' : '保留你的文字，成书后仍可逐页修改。'}</p>${btn('back', '取消')}</div>`,
+      'compact',
+    )
+    const label = $('#ink-progress')
+    const bar = $('.story-progress progress')
+    try {
+      for (const [i, s] of items.entries()) {
+        if (!label.isConnected) return
+        if (!permitted(s)) throw Error('有照片已设为私密，请重新选择。')
+        label.textContent = `正在画第 ${i + 1} / ${items.length} 页`
+        await new Promise((r) => requestAnimationFrame(r))
+        const canvas = await scaled(s.photo || source(s), 880)
+        if (!label.isConnected) return
+        const day = cleanDate(s)
+        const title = String(s.title || s.place || s.city || '第 ' + (i + 1) + ' 页')
+          .trim()
+          .slice(0, 15)
+        const note = String(s.message || s.note || '').trim()
+        const page = {
+          date: day,
+          place: place(s),
+          sourceId: db.stickers.includes(s) ? s.id : '',
+          heading: title,
+          ratio: canvas.width / canvas.height,
+          story: (
+            note ||
+            [day, s.place || s.city || s.province || '写下照片之外，还记得的那一刻。']
+              .filter(Boolean)
+              .join(' · ')
+          ).slice(0, 110),
+          aside: String(
+            s.aside || s.place || s.city || (day ? day.replaceAll('-', ' · ') : '沿途手记'),
+          ).slice(0, 20),
+          detail: [s.title, place(s)].filter(Boolean).join(' · ').slice(0, 65),
+          palette: s.palette || '日光',
+          brush: s.brush || '静物',
+          focus: '中',
+          cloud: false,
+        }
+        book.frames.push(paintFrame(canvas, style, page))
+        book.pages.push(page)
+        canvas.width = 1
+        bar.value = i + 1
+      }
+      if (!label.isConnected) return
+      if (!items.every(permitted) || locked(book)) throw Error('照片隐私状态有变化，请重新选择。')
+      editor(completeDesign(book), true, 0, true)
+    } catch (e) {
+      if (!label.isConnected) return
+      back()
+      toast('这次未能完成绘制，请检查选中的照片。')
+    }
+  }
+  view(render, !!options.replace)
+}
+
+function start(initial = [], onlyTrip = false, initialNote = '') {
   let items = [...new Set([...initial, ...(onlyTrip ? [] : photos())].filter(permitted))]
   const chosen = initial.filter(permitted).slice(0, limit)
   let style = 'wash',
-    note = '',
+    note = initialNote,
     cloud = false,
     gpt = true,
     direct = false,
@@ -115,7 +202,8 @@ function start(initial = [], onlyTrip = false) {
         <p>需配置豆包绘图服务，可能计费。勾选后会将选中照片的缩略图发给该服务。失败时可改用本地画笔。</p></details>
         <div class="story-submit">
           <p id="edition-info"></p>
-          ${btn('generateStory', '生成绘本', 'sparkles', 'primary')}</div>
+          ${btn('generateStory', '生成绘本', 'sparkles', 'primary')}
+          ${btn('paperNow', '本机快速成书 · 不上传', 'book-open', 'local-paper')}</div>
       </section></div>`,
       'wide story-dialog',
     )
@@ -199,6 +287,7 @@ function start(initial = [], onlyTrip = false) {
         <div>${i ? tool('storyEarlier', '往前移', 'chevron-left', i) : ''}${i < chosen.length - 1 ? tool('storyLater', '往后移', 'chevron-right', i) : ''}</div></div>`,
           )
           .join('') || '<p>按选择顺序成书，第一张用作封面。</p>'
+      $('[data-do=paperNow]').disabled = !chosen.length || busy
       $('[data-do=generateStory]').disabled = !chosen.length || busy
       $('[data-do=storyClear]').disabled = !chosen.length
       $('[data-do=storyAll]').disabled = !group.length
@@ -286,11 +375,14 @@ function start(initial = [], onlyTrip = false) {
       style = k
       for (const b of el.parentElement.children) b.setAttribute('aria-pressed', String(el === b))
     }
+    const preface = () => (onlyTrip && note === initialNote ? initialNote : '')
+    actions.paperNow = () => paperDraft([...chosen], { style, preface: preface() })
     actions.generateStory = () => {
       if (busy || !chosen.length) return
       if (chosen.some((s) => !permitted(s))) return toast('所选照片中有私密内容，请重新选择')
       const task = {
         photos: [...chosen],
+        preface: preface(),
         note,
         cloud,
         gpt,
@@ -650,9 +742,11 @@ function generate(task, replace = false) {
       show(
         '创作暂停',
         `<h3>${artFailure ? '插画服务暂时不可用' : '这次没能完成绘本'}</h3><p>${esc(reason)}</p>
-        <div class="buttons">${btn('back', '返回选图') + btn('storyRetry', '继续生成', 'refresh-cw') + (visionFailure ? btn('storyVisionRetry', task.direct ? '改用书屋识图' : '改用 GPT 识图', 'image', 'primary') : '') + (editFailure ? btn('storyLocalText', '用本地文稿成书', 'book-open', 'primary') : '') + (artFailure ? btn('storyLocal', '改用本地画笔', 'pencil', 'primary') : '')}</div>`,
+        <div class="buttons">${btn('back', '返回选图') + btn('storyRetry', '继续生成', 'refresh-cw') + (visionFailure ? btn('storyVisionRetry', task.direct ? '改用书屋识图' : '改用 GPT 识图', 'image', 'primary') : '') + (editFailure ? btn('storyLocalText', '用本地文稿成书', 'book-open', 'primary') : '') + (artFailure ? btn('storyLocal', '改用本地画笔', 'pencil', 'primary') : !editFailure ? btn('storyPaperRetry', '选图不变，改用本机成书', 'book-open') : '')}</div>`,
         'compact',
       )
+      actions.storyPaperRetry = () =>
+        paperDraft(items, { style: book.style, preface: task.preface, replace: true })
       actions.storyVisionRetry = () => {
         if (task.direct) {
           task.direct = false
@@ -706,7 +800,7 @@ function editor(original, fresh = false, startAt = 0, replace = false) {
     const titleKey = n ? 'heading' : 'title',
       textKey = n ? 'story' : 'preface'
     show(
-      fresh ? '绘本草稿' : '编辑绘本',
+      fresh ? (book.sample ? '样书草稿' : '绘本草稿') : '编辑绘本',
       `<div class="picturebook-edit">
       <section><div id="story-proof" class="${leftPage ? 'verso' : ''}" role="img" aria-label="${leftPage ? '左页' : '右页'}预览"></div>
         <div class="story-line">${btn('storyPrev', '上一页', 'chevron-left', '', '', n ? '' : 'disabled')}
@@ -719,12 +813,13 @@ function editor(original, fresh = false, startAt = 0, replace = false) {
         ${field('story-title', n ? '章节名' : '书名', page[titleKey], 'text', 'maxlength="' + (n ? 15 : 18) + '"')}
         ${field('story-text', n ? '这页的故事' : '卷首语', page[textKey], 'area', 'maxlength="' + (n ? 110 : 80) + '"')}
         ${n && book.design === 2 ? field('story-aside', '左页手记', page.aside || '', 'text', 'maxlength="20"') : ''}
+        <div class="buttons">${btn('draftPdf', '下载整本 PDF', 'download') + (book.sample ? btn('makeStory', '换我的照片', 'image') : '')}</div>
         ${other ? btn('storyVersion', '对照另一版', 'book-open', 'link') : ''}
         <details class="new-edition"><summary>换一种讲法</summary>
         ${field('rewrite-note', '想要什么样的故事？', requestNote, 'area', 'maxlength="160" placeholder="例如，沿着水声写一封信，多留些空白"')}
         <p>把这本书的文字、画面描述和地点日期发给 724codes，重新写作与排版。插画保持原样，你可以对照两版再保存。</p>
         <div class="buttons">${btn('rewriteStory', '让 GPT 再创作一版', 'sparkles', 'primary')}</div></details>
-        <div class="buttons">${btn('saveStory', fresh ? '放入书架' : '保存修改', 'book-open', 'primary')}</div>
+        <div class="buttons">${btn('saveStory', fresh ? (book.sample ? '收藏样书' : '放入书架') : '保存修改', 'book-open', 'primary')}</div>
       </section></div>`,
       'wide story-dialog',
     )
@@ -780,6 +875,11 @@ function editor(original, fresh = false, startAt = 0, replace = false) {
       requestNote = e.target.value
     }
     actions.storyPeek = () => readEdition(book, n, leftPage)
+    actions.draftPdf = async (key, el) => {
+      if (locked(book)) return toast('这本书含有私密回忆，无法导出')
+      const file = await storyPdf(book)
+      if (el.isConnected && !locked(book)) download(file, file.name)
+    }
     actions.storySide = () => {
       leftPage = !leftPage
       render()
@@ -986,6 +1086,8 @@ function share(id) {
 }
 Object.assign(actions, {
   storyRead: (id, n) => readEdition(bookById(id), n),
+  paperDraft,
+  recapStory: (items, note) => start(items, true, note),
   makeStory: () => start(),
   storyOne: (id) => start(photos().filter((s) => s.id === id)),
   storyTrip: (i) => start((journeys()[i]?.items || []).filter(permitted).reverse(), true),
