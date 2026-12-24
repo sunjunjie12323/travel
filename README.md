@@ -31,3 +31,13 @@ python tools/dev_demo.py
 - [AI 及查价配置](docs/GUIDE-BOOKING.md) · [书屋操作说明](docs/STUDIO-REBUILD.md)
 
 识图使用书屋配置的 Ollama 模型，GPT 编排需要单独配置服务端凭证。开启 GPT 直接识图或云端重绘会提示发送所选缩略图。云端处理可能收费。密钥仅放在服务端，账号库、私人相册、密钥和本地备份均不随源码分发。
+
+## 发布与维护
+
+网页发布在 `gh-pages` 的根目录。维护者确认 `main` 已推送后，运行 `python tools/publish_pages.py`。脚本只从已提交的网页资源创建发布版本，保留独立的在线服务地址，使用常规的非强制推送。
+
+在线接口由 `python tools/host_pages.py` 提供。运行端需要 Git、cloudflared、Python 依赖、Node.js 及当前仓库的发布权限。程序仅监听本机回环地址，使用独立的 `.local-data/online/public.sqlite3`，通过 HTTPS 隧道接入。访问来源为本项目的 GitHub Pages 域名。隧道地址更新时，发布程序仅修改 `gh-pages` 的 `service.json`，不修改前端域名。域名变更可能需要重新登录，站点重新发布需要等待一段时间。部分浏览器可能限制跨站登录。
+
+主机离线、未登录、网络受限或隧道不可用时，联网功能会暂停。隧道属于演示环境，不提供全天候可用性保证。运行前请为模型服务配置额度和费用限制。要暂停该在线服务，在 `.local-data/online/` 下创建空文件 `STOP`，要恢复请移除它并重新启动。固定网页不受影响。
+
+验证线上版本可运行 `node tools/webprobe/study-public.cjs`。追加 `--live` 会发送一次示例行程请求，可能产生模型费用。

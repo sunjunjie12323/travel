@@ -177,7 +177,7 @@ def healthy(url):
                 response.geturl() == req.full_url
                 and b"sulvji-pages-v1" in response.read(150)
             )
-    except OSError:
+    except (OSError, ValueError):
         return False
 
 
@@ -187,11 +187,13 @@ def connect_existing(httpd):
     if not source.exists():
         return False
     with socket.socket() as sock:
-        sock.settimeout(1)
+        sock.settimeout(2)
         if sock.connect_ex(("127.0.0.1", 4173)) != 0:
             return False
     path = Path(source.read_text(encoding="utf8").strip())
     previous = None
+    if not path.is_file():
+        return False
     while not STOP.exists() and path.exists():
         address = path.read_text(encoding="utf8").strip()
         if TUNNEL.fullmatch(address) and address != previous:
@@ -280,7 +282,12 @@ def run_tunnel(httpd, binary):
 
 
 def main():
-    binary = shutil.which("cloudflared")
+    local = DATA / "cloudflared.exe"
+    binary = (
+        str(local)
+        if os.name == "nt" and local.is_file()
+        else shutil.which("cloudflared")
+    )
     if not binary:
         raise SystemExit("cloudflared required")
     DATA.mkdir(parents=True, exist_ok=True)

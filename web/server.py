@@ -10,6 +10,7 @@ import traceback
 from collections import deque
 from urllib.parse import urlsplit
 import sys
+from pathlib import Path
 from http.cookies import SimpleCookie
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
@@ -38,8 +39,8 @@ def sync_store():
     with _SYNC_INIT:
         if _SYNC is None:
             path = os.environ.get("GUIKESONG_SYNC_DB", os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), ".local-data", "sync.sqlite3"))
-            web_root = os.path.dirname(os.path.abspath(__file__))
-            if os.path.commonpath([os.path.realpath(path), web_root]) == web_root:
+            web_root = Path(__file__).resolve().parent
+            if Path(path).resolve().is_relative_to(web_root):
                 raise RuntimeError("Sync database must be outside the static web root")
             _SYNC = SyncStore(path)
     return _SYNC
