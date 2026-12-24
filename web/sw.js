@@ -1,5 +1,5 @@
 // Only public files belonging to the journal may be cached. Never store API or invitation URLs.
-const version = 'sulvji-study-v29'
+const version = 'sulvji-study-v30'
 const root = new URL(self.registration.scope)
 const page = new URL('index.html', root).href
 const files = [
@@ -8,6 +8,7 @@ const files = [
   'idb.js',
   'cutout.js',
   'journal/main.js',
+  'journal/online.js',
   'journal/storybook.js',
   'journal/story-model.json',
   'journal/story-art.js',

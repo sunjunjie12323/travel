@@ -1,3 +1,5 @@
+import { send } from './online.js'
+
 // Retain the photo database and v2 metadata keys used by existing libraries.
 const key = 'guikesong_web_v2'
 const mediaKeys = ['photo', 'video', 'frame', 'frames']
@@ -272,7 +274,7 @@ export async function request(url, data, signal) {
             : 18000,
   )
   try {
-    const res = await fetch(url, {
+    const res = await send(url, {
       method: data ? 'POST' : 'GET',
       headers: data ? { 'Content-Type': 'application/json', 'X-Guikesong-Sync': '1' } : undefined,
       body: data ? JSON.stringify(data) : undefined,

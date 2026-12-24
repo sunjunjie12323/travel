@@ -122,9 +122,11 @@ class H(SimpleHTTPRequestHandler):
         if cookie: self.send_header("Set-Cookie",cookie)
         self.end_headers(); self.wfile.write(data)
 
+    def _sync_allowed(self):
+        return sync_allowed(self.client_address[0],self.headers.get("Host",""),self.headers.get("Origin"),SYNC_ALLOW_LAN)
+
     def _sync_route(self):
-        # Development service is loopback-only by default, even when the static server binds publicly.
-        allowed,error=sync_allowed(self.client_address[0],self.headers.get("Host",""),self.headers.get("Origin"),SYNC_ALLOW_LAN)
+        allowed,error=self._sync_allowed()
         if not allowed:
             self._sync_response(403,{"ok":False,"error":error}); return
         try:
@@ -232,11 +234,14 @@ class H(SimpleHTTPRequestHandler):
         # 图片代理的错误体沿用纯文本写法，code 只为与 AI 路由共用 fail 签名。
         self._json_error(status, message)
 
+    def _origin_allowed(self):
+        origin = self.headers.get("Origin")
+        return not origin or urlsplit(origin).netloc == self.headers.get("Host")
+
     def _authorize(self, prefix, token, limiter):
         messages = PROXY_MESSAGES[prefix]
         fail = self._ai_json_error if prefix == AI_PREFIX else self._image_json_error
-        origin = self.headers.get("Origin")
-        if origin and urlsplit(origin).netloc != self.headers.get("Host"):
+        if not self._origin_allowed():
             fail(403, "forbidden", messages["cross_origin"])
             return False
         if token:

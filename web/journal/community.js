@@ -1,3 +1,4 @@
+import { servicePath } from './online.js'
 import { db, photos, source, sync, uid } from './state.js'
 import {
   $,
@@ -48,7 +49,7 @@ async function editions() {
 const asset = (src, small = false) =>
   src.startsWith('assets/') ? src : 'journal/notes/' + src + (small ? '-sm' : '') + '.webp'
 const picture = (id, i, thumb = false) =>
-  '/api/sync/journal-community/' +
+  servicePath('/api/sync/journal-community/') +
   encodeURIComponent(id) +
   '/' +
   (thumb ? 'thumb' : 'photo') +
