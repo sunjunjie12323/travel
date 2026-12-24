@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#172f2b" />
+    <meta name="description" content="素旅记，拍下旅程，把照片、声音和手写的故事装进一本旅行绘本。" />
+    <title>素旅记 · 旅行书屋</title>
+    <link rel="icon" type="image/svg+xml" href="journal/mark.svg" />
+    <link rel="manifest" href="manifest.webmanifest" />
+    <link rel="preload" href="fonts/lxgw_wenkai.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="stylesheet" href="vendor/leaflet/leaflet.css" />
+    <link rel="stylesheet" href="journal/studio.css" />
+    <link rel="stylesheet" href="journal/pages.css" />
+    <link rel="stylesheet" href="journal/storybook.css" />
+    <link rel="stylesheet" href="journal/journey.css" />
+    <link rel="stylesheet" href="journal/guide-chat.css" />
+    <link rel="stylesheet" href="journal/community.css" />
+    <script defer src="vendor/leaflet/leaflet.js"></script>
+    <script defer src="idb.js"></script>
+    <script defer src="cutout.js"></script>
+    <script type="module" src="journal/main.js"></script>
+  </head>
+  <body data-station="desk">
+    <main id="room">
+      <div id="stage" aria-label="三维旅行书屋"></div>
+      <div id="room-shade"></div>
+      <div id="mast"></div>
+      <section id="introduction" aria-live="polite"></section>
+      <div id="markers"></div>
+      <footer id="foot"></footer>
+      <div id="reader" hidden></div>
+    </main>
+    <div id="loading" role="status">
+      <img src="journal/mark.svg" alt="" />正在打开书屋<small id="load-count"></small>
+    </div>
+    <div id="problem" hidden role="alert">
+      这台设备暂时不能显示三维书屋。仍可记录和翻阅。<button onclick="location.reload()">重试</button>
+    </div>
+    <dialog id="panel" aria-labelledby="panel-title"></dialog>
+    <div id="toast" role="status" aria-live="polite"></div>
+    <input type="file" id="files" multiple hidden accept="image/*,video/*" />
+    <noscript>请启用 JavaScript 后打开旅行书屋。</noscript>
+  </body>
+</html>

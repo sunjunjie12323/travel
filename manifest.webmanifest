@@ -1,0 +1,17 @@
+{
+  "name": "素旅记 · 旅行书屋",
+  "short_name": "素旅记",
+  "description": "把照片、声音和手写的故事装进一本旅行绘本。",
+  "lang": "zh-CN",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#17372f",
+  "theme_color": "#172f2b",
+  "icons": [
+    { "src": "journal/mark.svg", "sizes": "any", "type": "image/svg+xml" },
+    { "src": "journal/mark-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "journal/mark-512.png", "sizes": "512x512", "type": "image/png" }
+  ]
+}
