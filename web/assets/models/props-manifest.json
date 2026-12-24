@@ -1,0 +1,20 @@
+{
+  "note": "素旅记书屋沿用的相机包。新室内陈设见 journal/scene/room.js 和 interior.js。",
+  "props": [
+    {
+      "slug": "camera-bag",
+      "file": "camera-bag/camera-bag.glb",
+      "size": 0.627,
+      "x": 3,
+      "z": 0.05,
+      "rotY": -0.27,
+      "lift": 0,
+      "triangles": 19000,
+      "bytes": 1734236,
+      "lod": 0,
+      "priority": 1,
+      "hash": "6c44160668ad557c510b2a70f210a67ae8611345202b6b22aae2ca7319a26d53"
+    }
+  ],
+  "_fields": "模型大小以米为单位。tools/check_asset_budget.py 检查三角面数、体积和文件哈希。"
+}

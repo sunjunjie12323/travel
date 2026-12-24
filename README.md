@@ -1,0 +1,33 @@
+# 素旅记 · 旅行书屋
+
+[打开旅行书屋](https://sunjunjie12323.github.io/travel/) · [旅行地图](https://sunjunjie12323.github.io/travel/#map) · [AI 导游](https://sunjunjie12323.github.io/travel/#guide) · [创作绘本](https://sunjunjie12323.github.io/travel/#story)
+
+拍下旅途，把沿途的照片、声音、手写和故事整理成一本能翻阅的旅行绘本。
+
+- 在相机柜点相机拍照，点相机包打开相册。在地图标记位置，回到书桌整理贴纸和手记。
+- 从相册挑选 1 至 24 张照片，由 AI 统筹全书文字与排版。可以对照改写前后的草稿、切换画风、导出 PDF。
+- 告诉导游从哪里出发、想去哪儿、预算和偏好，按对话调整行程。价格、可订性以购票平台为准。
+- 在旅行社区阅读游记、收藏路线或分享公开照片。
+
+## 两种使用方式
+
+固定网址由 GitHub Pages 提供。书屋、相册、地图和本机编辑可在服务端离线时使用。AI 创作、实时查询、账号和社区互动依赖另行运行的在线服务。相册和草稿保存在当前站点的浏览器存储中，切换设备或域名前请做好备份。请勿将同一台公共设备上的访客模式作为私人存储。
+
+本机运行需要 Python 3.11 或更高版本，以及 Node.js 18 或更高版本。建议在空的 Python 虚拟环境中执行以下命令。
+
+```sh
+python -m pip install -r requirements.txt
+npm ci --prefix tools
+python tools/dev_demo.py
+```
+
+访问 [本机书屋](http://127.0.0.1:4173/)。启动器默认在本机 4173 和 4180 端口运行网页及 AI 服务。只需要本地记录时，可单独运行 `python web/server.py`。
+
+## 目录与配置
+
+- `web/` 包含网页、三维场景和 AI 接口。同步和社区使用仓库根目录的 Python 模块及本地 SQLite 数据库。
+- `android/` 包含 Android 原生端和加载网页的应用模块。
+- `tools/` 包含启动器、专项测试、浏览器操作验证和依赖清单。
+- [AI 及查价配置](docs/GUIDE-BOOKING.md) · [书屋操作说明](docs/STUDIO-REBUILD.md)
+
+识图使用书屋配置的 Ollama 模型，GPT 编排需要单独配置服务端凭证。开启 GPT 直接识图或云端重绘会提示发送所选缩略图。云端处理可能收费。密钥仅放在服务端，账号库、私人相册、密钥和本地备份均不随源码分发。

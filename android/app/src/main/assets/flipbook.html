@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no">
+<style>
+  html, body { margin: 0; padding: 0; background: #EDE0C7; overflow: hidden; height: 100%; }
+  #book { width: 100%; height: 100%; }
+  .book-page { display: flex; align-items: center; justify-content: center; background: #F6F0DD; }
+  .book-page img { width: 100%; height: 100%; object-fit: contain; pointer-events: none; }
+</style>
+</head>
+<body>
+<div id="book"></div>
+<script src="page-flip.browser.js"></script>
+<script>
+  const bookElement = document.querySelector("#book");
+  let pageFlip = null;
+  let pageCount = 0;
+
+  function initFlip() {
+    pageFlip = new St.PageFlip(bookElement, {
+      width: 471,
+      height: 640,
+      size: "stretch",
+      drawShadow: true,
+      flippingTime: 760,
+      usePortrait: true,
+      startZIndex: 10,
+      autoSize: true,
+      maxShadowOpacity: 0.42,
+      showCover: true,
+      mobileScrollSupport: false,
+      clickEventForward: true,
+      useMouseEvents: true,
+      swipeDistance: 24,
+      showPageCorners: true,
+      disableFlipByClick: false,
+    });
+    pageFlip.on("flip", function (event) {
+      if (window.Native) Native.onFlip(Number(event.data));
+    });
+  }
+
+  // 原生侧调用：传入 dataURL 数组重建书页（引擎不允许零页初始化）
+  window.setPages = function (dataUrls, keepPage) {
+    if (!dataUrls || dataUrls.length === 0) return;
+    bookElement.innerHTML = "";
+    dataUrls.forEach(function (u, i) {
+      const div = document.createElement("div");
+      div.className = "book-page";
+      if (i === 0 || i === dataUrls.length - 1) div.dataset.density = "hard";
+      const img = document.createElement("img");
+      img.src = u;
+      div.appendChild(img);
+      bookElement.appendChild(div);
+    });
+    if (pageFlip) {
+      pageFlip.loadFromHTML(document.querySelectorAll(".book-page"));
+    } else {
+      initFlip();
+      pageFlip.loadFromHTML(document.querySelectorAll(".book-page"));
+    }
+    pageCount = dataUrls.length;
+    if (keepPage && keepPage > 0 && keepPage < pageCount) {
+      pageFlip.turnToPage(keepPage);
+    }
+  };
+
+  // 点击坐标转发给原生（命中贴纸用）
+  bookElement.addEventListener("pointerdown", function (e) {
+    const r = bookElement.getBoundingClientRect();
+    if (window.Native) Native.onPageClick((e.clientX - r.left) / r.width, (e.clientY - r.top) / r.height);
+  });
+
+  // 手绘模式：转发轨迹点
+  window.__drawMode = false;
+  window.setDrawMode = function (v) { window.__drawMode = !!v; };
+  let drawing = false;
+  bookElement.addEventListener("pointerdown", function (e) {
+    if (!window.__drawMode || !window.Native) return;
+    drawing = true;
+    const r = bookElement.getBoundingClientRect();
+    Native.onDrawPoint((e.clientX - r.left) / r.width, (e.clientY - r.top) / r.height, true);
+    e.preventDefault();
+    e.stopPropagation();
+  }, true);
+  bookElement.addEventListener("pointermove", function (e) {
+    if (!window.__drawMode || !drawing || !window.Native) return;
+    const r = bookElement.getBoundingClientRect();
+    Native.onDrawPoint((e.clientX - r.left) / r.width, (e.clientY - r.top) / r.height, false);
+    e.preventDefault();
+    e.stopPropagation();
+  }, true);
+  bookElement.addEventListener("pointerup", function () {
+    if (drawing && window.Native) Native.onDrawEnd();
+    drawing = false;
+  }, true);
+
+  // 引擎在首次 setPages 时才初始化（零页会崩）
+</script>
+</body>
+</html>
